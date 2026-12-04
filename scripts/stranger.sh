@@ -1,7 +1,8 @@
 #!/bin/sh
 # Cold start: a fresh HOME, synthetic records, an install from this checkout, then every command.
 # Fails loudly on the first broken step.
-# INSTALL_FROM=path/to/wheel checks a built wheel instead of this checkout.
+# INSTALL_FROM=path/to/wheel installs a built wheel instead of this checkout. The invented records still come from
+# this checkout's tests/synth.py.
 set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
