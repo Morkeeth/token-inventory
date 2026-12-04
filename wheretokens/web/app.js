@@ -73,7 +73,7 @@ function render() {
   set('tok', (el) => { el.textContent = toks(tokens); });
   set('answer', (el) => {
     const html = whole ? answer(projects, w, whole) : 'Nothing logged in this window yet.';
-    if (el.innerHTML !== html) el.innerHTML = html;  // polling must not make a screen reader repeat it
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }  // polling must not make a screen reader repeat it
   });
 
   set('slab', (el) => {
