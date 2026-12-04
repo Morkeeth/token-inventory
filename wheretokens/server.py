@@ -31,7 +31,8 @@ def first_view():
     The page asks again until the full inventory exists."""
     with _quick_lock:
         t = _quick['thread']
-        if t is None:
+        # Start, or restart when the saved file is gone again (deleted while serving) and the last run did not fail.
+        if t is None or (not t.is_alive() and scan.load() is None and not _quick['error']):
             _quick['inv'] = None
             t = _quick['thread'] = threading.Thread(target=_full_scan, daemon=True)
             t.start()

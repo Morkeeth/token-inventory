@@ -44,6 +44,7 @@ def inventory():
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(tmp, ignore_errors=True)
+    inv['scanned_at'] = inv['scanned_at'][:16]  # minutes only: no build machine time zone in the public file
     raw = json.dumps(inv)
     assert tmp not in raw and os.path.realpath(tmp) not in raw, 'a temporary path reached the demo data'
     return inv

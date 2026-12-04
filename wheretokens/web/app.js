@@ -18,7 +18,9 @@ function localDay(d) {
 
 function view() {
   const F = Object.fromEntries(INV.fields.map((f, i) => [f, i]));
-  const first = DAYS ? localDay(new Date(NOW().getTime() - (DAYS - 1) * 864e5)) : '0000';
+  // Calendar days, not 24 h steps, so a daylight-saving change never adds or drops a day.
+  const n = NOW();
+  const first = DAYS ? localDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() - (DAYS - 1), 12)) : '0000';
   const cells = INV.cells.filter((c) => c[F.day] >= first);
   const sum = (rows, key) => rows.reduce((a, c) => a + c[F[key]], 0);
   const group = (key) => {
@@ -40,8 +42,10 @@ const set = (id, f) => { const el = $(id); if (el) f(el); };
 function answer(projects, w, whole) {
   const top = projects.slice().sort((a, b) => w(b) - w(a))[0];
   if (!top || !whole) return '';
-  const share = pct(w(top), whole);
-  if (share === '100%') return top.name === 'unknown' ? 'None of it has a project yet.' : 'All of it went to <b>' + esc(top.name) + '</b>.';
+  // Compare raw values: a rounded 100% must not claim "all of it" while other rows exist.
+  const all = w(top) >= whole * (1 - 1e-12);
+  const share = !all && pct(w(top), whole) === '100%' ? '99%' : pct(w(top), whole);
+  if (all) return top.name === 'unknown' ? 'None of it has a project yet.' : 'All of it went to <b>' + esc(top.name) + '</b>.';
   if (top.name === 'unknown') return 'The biggest share has no project: <b>' + share + '</b> stays unknown.';
   return 'The biggest share went to <b>' + esc(top.name) + '</b>: ' + share + '.';
 }
@@ -68,7 +72,8 @@ function render() {
   $('span').textContent = DAYS ? 'last ' + DAYS + ' days' : 'all time';
   set('tok', (el) => { el.textContent = toks(tokens); });
   set('answer', (el) => {
-    el.innerHTML = whole ? answer(projects, w, whole) : 'Nothing logged in this window yet.';
+    const html = whole ? answer(projects, w, whole) : 'Nothing logged in this window yet.';
+    if (el.innerHTML !== html) el.innerHTML = html;  // polling must not make a screen reader repeat it
   });
 
   set('slab', (el) => {
@@ -110,7 +115,7 @@ function render() {
     const start = DAYS ? first : [...byDay.keys()].sort()[0];
     const list = [];
     const last = localDay(NOW());
-    if (start) for (let d = new Date(start + 'T12:00:00'); localDay(d) <= last; d = new Date(d.getTime() + 864e5)) list.push(localDay(d));
+    if (start) for (let d = new Date(start + 'T12:00:00'); localDay(d) <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) list.push(localDay(d));
     DAYLIST = { list, byDay, usd };
     drawDays();
   }
@@ -129,7 +134,8 @@ function drawDays() {
   const pad = (step - list.length % step) % step;
   if (pad) {
     const lead = [];
-    for (let i = pad; i > 0; i--) lead.push(localDay(new Date(new Date(list[0] + 'T12:00:00').getTime() - i * 864e5)));
+    const f = new Date(list[0] + 'T12:00:00');
+    for (let i = pad; i > 0; i--) lead.push(localDay(new Date(f.getFullYear(), f.getMonth(), f.getDate() - i, 12)));
     list = lead.concat(list);
   }
   const buckets = [];
