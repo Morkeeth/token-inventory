@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where did the tokens go</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Where did the tokens go</h1>
+    <nav><a href="./" aria-current="page">Projects</a><a href="details.html">Details</a><a href="methodology.html">How it is counted</a><a href="guide.html">Questions</a></nav>
+    <span class="private">Demo. Every number here is invented.</span>
+  </header>
+
+  <section id="view" hidden>
+    <div class="head">
+      <div>
+        <p class="answer" id="answer" aria-live="polite"></p>
+        <p class="big"><span id="usd">$0</span><small>estimate at public list price, <span id="span">last 7 days</span>. Not what you paid.</small></p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Window">
+          <button data-days="7" aria-pressed="true">7 days</button><button data-days="30" aria-pressed="false">30 days</button><button data-days="0" aria-pressed="false">All time</button>
+        </div>
+        <button class="act" id="rescan">Rescan</button>
+      </div>
+    </div>
+    <p class="note" id="note" hidden></p>
+
+    <div class="slab" id="slab" aria-label="Estimate by project"></div>
+    <p class="slab-key">Widest block first. Hatched: no evidence of a project, so it stays unknown.</p>
+
+    <div class="scroll"><table id="projects"><thead><tr><th>Project</th><th class="bar"></th><th class="n">Estimate</th><th class="n hide-s">Tokens</th><th class="n">Share</th></tr></thead><tbody></tbody></table></div>
+    <p class="more"><a href="details.html">By tool, by day and by model</a></p>
+  </section>
+
+  <section id="empty" class="empty" hidden>
+    <h2>No usage records found</h2>
+    <p>This tool reads the logs your coding agents already keep. It found none in the places below.</p>
+    <p id="looked"></p>
+    <p>Used Claude Code or Codex under another account folder? Set <code>CLAUDE_CONFIG_DIR</code> or <code>CODEX_HOME</code>, then run <code>tokens scan</code>.</p>
+  </section>
+
+  <footer class="foot">
+    <p id="meta">Reading your records…</p>
+    <p class="local">To see your own, run <code>uvx --from git+https://github.com/Morkeeth/token-inventory tokens serve --open</code>. It reads the logs on your machine and sends nothing anywhere.</p>
+  </footer>
+</main>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
