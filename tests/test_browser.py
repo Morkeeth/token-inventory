@@ -22,7 +22,6 @@ except ImportError:  # pragma: no cover
 
 ENV = ('HOME', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'TOKENS_DATA', 'TOKENS_CONFIG',
        'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'TOKENS_CLAUDE_DIRS', 'TOKENS_CODEX_DIRS')
-DAYS = 450          # more days than a phone has pixels: the case that made bars vanish
 WIDTHS = (390, 1440)
 BLUE = 'rgb(22, 75, 255)'
 
@@ -48,17 +47,21 @@ FOCUS = """() => {
 
 
 @unittest.skipIf(sync_playwright is None, 'Playwright is not installed')
-class Dashboard(unittest.TestCase):
+class Served(unittest.TestCase):
+    """Invented records for DAYS days in an empty HOME, served on 127.0.0.1, with one browser. No tests of its own."""
+    DAYS = 30
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.home = os.path.realpath(cls.tmp.name)
         cls.saved = {k: os.environ.get(k) for k in ENV}
+        cls.addClassCleanup(cls.restore)  # runs even when setUpClass fails or skips part way
         for k in ENV:
             os.environ.pop(k, None)
         os.environ['HOME'] = cls.home
         from wheretokens import cli, scan
-        cli.main(['import-cursor', synth.month(cls.home, days=DAYS)])
+        cli.main(['import-cursor', synth.month(cls.home, days=cls.DAYS)])
         # One invented model with no list price and a name of ordinary length, so the "no price" tag is drawn.
         cwd = os.path.join(cls.home, 'code', 'shop-api')
         now = datetime.now(timezone.utc)
@@ -69,16 +72,19 @@ class Dashboard(unittest.TestCase):
         from wheretokens.server import Handler, ThreadingHTTPServer
         cls.httpd = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.httpd.server_close)
+        cls.addClassCleanup(cls.httpd.shutdown)
         cls.url = 'http://127.0.0.1:%d/' % cls.httpd.server_address[1]
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch()
+        cls.addClassCleanup(cls.pw.stop)
+        try:
+            cls.browser = cls.pw.chromium.launch()
+        except Exception as e:  # the package is there but its browser is not: playwright install chromium
+            raise unittest.SkipTest('Chromium for Playwright is not installed: %s' % str(e).splitlines()[0])
+        cls.addClassCleanup(cls.browser.close)
 
     @classmethod
-    def tearDownClass(cls):
-        cls.browser.close()
-        cls.pw.stop()
-        cls.httpd.shutdown()
-        cls.httpd.server_close()
+    def restore(cls):
         for k, v in cls.saved.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -94,14 +100,19 @@ class Dashboard(unittest.TestCase):
 
     def all_time(self, page):
         page.click('.seg button[data-days="0"]')
-        page.wait_for_function('document.querySelectorAll("#days i").length > %d' % (DAYS - 5))
+        page.wait_for_function('document.querySelectorAll("#days i").length > %d' % (self.DAYS - 5))
 
-    def check_bars(self, page, width, at_least=DAYS):
+    def check_bars(self, page, width, at_least=None):
         m = page.evaluate(BARS)
-        self.assertGreaterEqual(m['n'], at_least, width)
+        self.assertGreaterEqual(m['n'], at_least or self.DAYS, width)
         self.assertGreater(m['min'], 0.5, 'a day bar is %.2f px wide at %d px: %r' % (m['min'], width, m))
         self.assertLessEqual(m['scroll'], m['inner'], 'the page scrolls sideways at %d px: %r' % (width, m))
         return m
+
+
+
+class Dashboard(Served):
+    DAYS = 450  # more days than a phone has pixels: the case that made bars vanish
 
     def test_every_day_bar_is_visible_and_nothing_scrolls_sideways(self):
         for width in WIDTHS:
@@ -116,17 +127,6 @@ class Dashboard(unittest.TestCase):
                     self.assertEqual(m['gap'], '2px', 'a short window keeps the 2 px gap at %d px' % width)
                 finally:
                     page.close()
-
-    def test_bars_refit_when_the_window_narrows(self):
-        page = self.open(1440)
-        try:
-            self.all_time(page)
-            self.check_bars(page, 1440)
-            page.set_viewport_size({'width': 390, 'height': 900})
-            page.wait_for_timeout(150)
-            self.check_bars(page, 390)
-        finally:
-            page.close()
 
     def test_tag_stays_inside_its_cell_on_a_phone(self):
         page = self.open(390)
@@ -162,6 +162,24 @@ class Dashboard(unittest.TestCase):
                         self.assertEqual(f['color'], BLUE, f)
                 finally:
                     page.close()
+
+
+class Refit(Served):
+    # Wide enough for 2 px gaps at 1440 px, too narrow for them at 390 px: a gap left over from the wide
+    # layout draws bars 0 px wide on the phone.
+    DAYS = 180
+
+    def test_bars_refit_when_the_window_narrows(self):
+        page = self.open(1440)
+        try:
+            self.all_time(page)
+            self.assertEqual(self.check_bars(page, 1440)['gap'], '2px', 'wide enough for gaps at 1440 px')
+            page.set_viewport_size({'width': 390, 'height': 900})
+            page.wait_for_function('document.getElementById("days").clientWidth <= 390')  # relaid out at phone width
+            page.evaluate('() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
+            self.check_bars(page, 390)
+        finally:
+            page.close()
 
 
 if __name__ == '__main__':
