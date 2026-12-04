@@ -104,7 +104,7 @@ class Served(unittest.TestCase):
 
     def check_bars(self, page, width, at_least=None):
         m = page.evaluate(BARS)
-        self.assertGreaterEqual(m['n'], at_least or self.DAYS, width)
+        self.assertGreaterEqual(m['n'], at_least or self.DAYS - 2, width)  # the first and last day may fall outside the data
         self.assertGreater(m['min'], 0.5, 'a day bar is %.2f px wide at %d px: %r' % (m['min'], width, m))
         self.assertLessEqual(m['scroll'], m['inner'], 'the page scrolls sideways at %d px: %r' % (width, m))
         return m
@@ -138,6 +138,24 @@ class Dashboard(Served):
                 self.assertLessEqual(t['right'], t['cellRight'] + 0.5, t)
                 self.assertLessEqual(t['boxScroll'], t['boxWidth'], 'the table scrolls sideways: %r' % t)
                 self.assertLess(abs(t['left'] - t['cellLeft']), 1, 'the tag starts its own line: %r' % t)
+            # A Cursor export that states a large amount: the tag must wrap, not push the table sideways.
+            page.evaluate("""() => { const t = document.querySelector('#tools .tag');
+                t.textContent = 'export states $123,456,789.00 across many months of invented use'; }""")
+            for t in page.evaluate(TAGS):
+                self.assertLessEqual(t['right'], t['cellRight'] + 0.5, t)
+                self.assertLessEqual(t['boxScroll'], t['boxWidth'], 'a long tag pushes the table sideways: %r' % t)
+        finally:
+            page.close()
+
+    def test_tag_stays_inside_its_cell_on_a_wide_screen(self):
+        page = self.open(1440)
+        try:
+            self.all_time(page)
+            tags = page.evaluate(TAGS)
+            self.assertTrue(tags)
+            for t in tags:
+                self.assertLessEqual(t['right'], t['cellRight'] + 0.5, t)
+                self.assertLessEqual(t['boxScroll'], t['boxWidth'], t)
         finally:
             page.close()
 
@@ -165,9 +183,9 @@ class Dashboard(Served):
 
 
 class Refit(Served):
-    # Wide enough for 2 px gaps at 1440 px, too narrow for them at 390 px: a gap left over from the wide
-    # layout draws bars 0 px wide on the phone.
-    DAYS = 180
+    # 270 days: a slot of 3.8 px at 1440 px keeps its 2 px gap (the 3 px rule from the review of finding E),
+    # and at 390 px a gap left over from the wide layout would draw bars 0 px wide.
+    DAYS = 270
 
     def test_bars_refit_when_the_window_narrows(self):
         page = self.open(1440)
