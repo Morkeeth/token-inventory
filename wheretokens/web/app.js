@@ -174,6 +174,8 @@ function partial() {
     DAYS = 7;
     document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.days === '7')));
   }
+  // Rescan waits for the first full read, so it would only queue a second one.
+  set('rescan', (b) => { if (b.textContent === 'Rescan') b.disabled = busy; });
   set('note', (el) => {
     el.hidden = !busy;
     el.textContent = INV.full_error ? 'Could not read the older records (' + INV.full_error + '). The last 7 days are complete.'

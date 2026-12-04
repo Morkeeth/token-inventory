@@ -30,7 +30,7 @@ a{color:var(--blue)}
 .seg button{font:500 14px var(--text);background:none;border:0;padding:7px 13px;cursor:pointer;color:var(--ink)}
 .seg button+button{border-left:1px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.seg button:disabled{color:#9a9da4;cursor:progress}
+.seg button:disabled{color:var(--soft);cursor:progress}
 /* Keyboard focus: a blue ring outside the button, so it shows on the black pressed button too. */
 .seg button:focus-visible,.act:focus-visible{outline:2px solid var(--blue);outline-offset:2px;position:relative;z-index:1}
 .act{font:500 14px var(--text);background:var(--blue);color:#fff;border:0;padding:8px 14px;cursor:pointer}
