@@ -89,9 +89,18 @@ function render() {
     const v = byDay.get(d) || 0;
     return '<i class="' + (v ? '' : 'zero') + '" title="' + d + ' · ' + (usd ? money(v) : toks(v)) + '" style="height:' + (v ? Math.max(2, 100 * v / top) : 1) + '%"></i>';
   }).join('');
+  fitDays();
   $('d0').textContent = list[0] || '';
   $('d1').textContent = list[list.length - 1] || '';
 }
+
+// A 2 px gap between day bars while each bar stays at least 3 px wide, else none, so a long window never draws empty bars.
+function fitDays() {
+  const el = $('days'), n = el.children.length;
+  if (!n || !el.clientWidth) return;
+  el.style.gap = (el.clientWidth - 2 * (n - 1)) / n >= 3 ? '2px' : '0';
+}
+window.addEventListener('resize', fitDays);
 
 function meta() {
   const s = INV.sources;

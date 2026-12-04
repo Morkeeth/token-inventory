@@ -27,6 +27,8 @@ a{color:var(--blue)}
 .seg button{font:500 14px var(--text);background:none;border:0;padding:7px 13px;cursor:pointer;color:var(--ink)}
 .seg button+button{border-left:1px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* Keyboard focus: a blue ring outside the button, so it shows on the black pressed button too. */
+.seg button:focus-visible,.act:focus-visible{outline:2px solid var(--blue);outline-offset:2px;position:relative;z-index:1}
 .act{font:500 14px var(--text);background:var(--blue);color:#fff;border:0;padding:8px 14px;cursor:pointer}
 .act[disabled]{opacity:.55;cursor:default}
 
@@ -82,6 +84,7 @@ tr.unk td:first-child{font-style:italic}
   .top .private{margin-left:0;width:100%}
   td.bar{width:28%}
   .hide-s{display:none}
+  .tag{display:block;width:max-content;max-width:100%;margin:3px 0 0}
 }
 @media (prefers-reduced-motion:reduce){.slab span{transition:none}}
 .doc h2+p{color:var(--ink);font-size:16px;margin:6px 0}
