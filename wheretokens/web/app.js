@@ -94,11 +94,11 @@ function render() {
   $('d1').textContent = list[list.length - 1] || '';
 }
 
-// A 2 px gap between day bars while each bar stays at least 3 px wide, else none, so a long window never draws empty bars.
+// A 2 px gap between day bars while each day's column is at least 3 px wide, else none, so a long window never draws empty bars.
 function fitDays() {
   const el = $('days'), n = el.children.length;
   if (!n || !el.clientWidth) return;
-  el.style.gap = (el.clientWidth - 2 * (n - 1)) / n >= 3 ? '2px' : '0';
+  el.style.gap = el.clientWidth / n >= 3 ? '2px' : '0';
 }
 window.addEventListener('resize', fitDays);
 

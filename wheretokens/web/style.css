@@ -84,7 +84,7 @@ tr.unk td:first-child{font-style:italic}
   .top .private{margin-left:0;width:100%}
   td.bar{width:28%}
   .hide-s{display:none}
-  .tag{display:block;width:max-content;max-width:100%;margin:3px 0 0;white-space:normal}
+  .tag{display:block;width:fit-content;max-width:100%;margin:3px 0 0;white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){.slab span{transition:none}}
 .doc h2+p{color:var(--ink);font-size:16px;margin:6px 0}
