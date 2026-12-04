@@ -1,6 +1,7 @@
 #!/bin/sh
 # Cold start: a fresh HOME, synthetic records, an install from this checkout, then every command.
 # Fails loudly on the first broken step.
+# INSTALL_FROM=path/to/wheel checks a built wheel instead of this checkout.
 set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
@@ -12,7 +13,8 @@ step() { printf '\n== %s\n' "$1"; }
 
 step "empty machine: no records yet"
 python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/pip" install -q "$REPO"
+"$WORK/venv/bin/pip" install -q "${INSTALL_FROM:-$REPO}"
+echo "installed from ${INSTALL_FROM:-this checkout}"
 T="$WORK/venv/bin/tokens"
 "$T" --version
 "$T" report | tee "$WORK/empty.txt"
