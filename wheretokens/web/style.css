@@ -20,13 +20,17 @@ a{color:var(--blue)}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;margin:34px 0 8px}
 .big{font:600 76px/.9 var(--cond);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:0}
 .big small{display:block;font:400 15px/1.4 var(--text);letter-spacing:0;color:var(--soft);margin-top:10px}
-.sub{font-size:15px;color:var(--soft);margin:4px 0 0}
-.sub b{color:var(--ink);font-weight:600}
+.answer{font:500 24px/1.25 var(--cond);margin:0 0 18px;max-width:560px}
+.answer b{font-weight:600;color:var(--blue)}
+.big small b{color:var(--ink);font-weight:600}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.more{margin:22px 0 0;font-size:15px}
 .controls{display:flex;gap:10px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--ink)}
 .seg button{font:500 14px var(--text);background:none;border:0;padding:7px 13px;cursor:pointer;color:var(--ink)}
 .seg button+button{border-left:1px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:disabled{color:#9a9da4;cursor:progress}
 /* Keyboard focus: a blue ring outside the button, so it shows on the black pressed button too. */
 .seg button:focus-visible,.act:focus-visible{outline:2px solid var(--blue);outline-offset:2px;position:relative;z-index:1}
 .act{font:500 14px var(--text);background:var(--blue);color:#fff;border:0;padding:8px 14px;cursor:pointer}
@@ -40,7 +44,7 @@ a{color:var(--blue)}
 .slab b{font-weight:500}
 .slab span+span{border-left:1px solid #fff}
 .slab .unk{background:repeating-linear-gradient(-45deg,#fff 0 5px,var(--ink) 5px 6px)}
-.slab-key{display:flex;justify-content:space-between;font-size:13.5px;color:var(--soft)}
+.slab-key{font-size:13.5px;color:var(--soft);margin:0 0 18px}
 
 h2{font:600 24px/1.15 var(--cond);margin:46px 0 4px}
 h2+p{margin:0 0 10px;color:var(--soft);font-size:15px;max-width:720px}
@@ -81,6 +85,7 @@ tr.unk td:first-child{font-style:italic}
 @media (max-width:700px){
   main{padding:12px 16px 72px}
   .big{font-size:56px}
+  .answer{font-size:22px}
   .top .private{margin-left:0;width:100%}
   td.bar{width:28%}
   .hide-s{display:none}

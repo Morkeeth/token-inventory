@@ -27,8 +27,9 @@ BLUE = 'rgb(22, 75, 255)'
 
 BARS = """() => {
   const el = document.getElementById('days');
-  const bars = [...el.children].map((i) => i.getBoundingClientRect().width);
-  return {n: bars.length, min: Math.min(...bars), gap: getComputedStyle(el).columnGap,
+  const bars = [...el.children];
+  return {n: bars.length, min: Math.min(...bars.map((i) => i.getBoundingClientRect().width)), gap: getComputedStyle(el).columnGap,
+          first: bars[0].title.split(' ')[0], last: bars[bars.length - 1].title.split(' · ')[0].split(' ').pop(),
           scroll: document.documentElement.scrollWidth, inner: window.innerWidth};
 }"""
 
@@ -92,41 +93,68 @@ class Served(unittest.TestCase):
                 os.environ[k] = v
         cls.tmp.cleanup()
 
-    def open(self, width):
+    def open(self, width, path='details.html'):
         page = self.browser.new_page(viewport={'width': width, 'height': 900})
-        page.goto(self.url)
-        page.wait_for_selector('#days i')
+        page.goto(self.url + path)
+        page.wait_for_function('() => !document.getElementById("view").hidden && document.getElementById("usd").textContent !== "$0"')
         return page
 
     def all_time(self, page):
         page.click('.seg button[data-days="0"]')
-        page.wait_for_function('document.querySelectorAll("#days i").length > %d' % (self.DAYS - 5))
+        page.wait_for_function('document.querySelector(\'.seg button[data-days="0"]\').getAttribute("aria-pressed") === "true"')
 
-    def check_bars(self, page, width, at_least=None):
+    def check_bars(self, page, width, days=None):
+        """Every bar at least 3 px wide, nothing scrolls sideways, and the bars still cover the whole window:
+        the first bar starts on or before the window's first day and the last bar ends today."""
+        days = days or self.DAYS
         m = page.evaluate(BARS)
-        self.assertGreaterEqual(m['n'], at_least or self.DAYS - 2, width)  # the first and last day may fall outside the data
-        self.assertGreater(m['min'], 0.5, 'a day bar is %.2f px wide at %d px: %r' % (m['min'], width, m))
+        today = datetime.now().date()
+        self.assertGreaterEqual(m['min'], 3, 'a bar is %.2f px wide at %d px: %r' % (m['min'], width, m))
         self.assertLessEqual(m['scroll'], m['inner'], 'the page scrolls sideways at %d px: %r' % (width, m))
+        self.assertEqual(m['last'], today.isoformat(), m)
+        self.assertLessEqual(m['first'], (today - timedelta(days=days - 2)).isoformat(), 'days lost at the start: %r' % m)
         return m
-
 
 
 class Dashboard(Served):
     DAYS = 450  # more days than a phone has pixels: the case that made bars vanish
 
-    def test_every_day_bar_is_visible_and_nothing_scrolls_sideways(self):
+    def test_every_bar_is_readable_and_covers_the_window(self):
         for width in WIDTHS:
             with self.subTest(width=width):
                 page = self.open(width)
                 try:
                     self.all_time(page)
-                    self.check_bars(page, width)
+                    m = self.check_bars(page, width)
+                    self.assertLess(m['n'], self.DAYS, 'all time on %d px groups days into weeks: %r' % (width, m))
                     page.click('.seg button[data-days="30"]')
-                    page.wait_for_function('document.querySelectorAll("#days i").length <= 31')
-                    m = self.check_bars(page, width, at_least=30)
-                    self.assertEqual(m['gap'], '2px', 'a short window keeps the 2 px gap at %d px' % width)
+                    page.wait_for_function('document.querySelectorAll("#days i").length === 30')
+                    m = self.check_bars(page, width, days=30)
+                    self.assertEqual(m['gap'], '2px', 'a short window keeps one bar per day and the 2 px gap at %d px' % width)
                 finally:
                     page.close()
+
+    def test_main_page_answers_one_question(self):
+        """The main page names the project with the biggest share of the 7-day estimate, computed here from the
+        saved inventory, and carries no tool, day or model tables."""
+        from wheretokens import scan
+        inv = scan.load()
+        F = {f: i for i, f in enumerate(inv['fields'])}
+        first = (datetime.now().date() - timedelta(days=6)).isoformat()
+        by = {}
+        for c in inv['cells']:
+            if c[F['day']] >= first:
+                by[c[F['project']]] = by.get(c[F['project']], 0) + c[F['usd']]
+        top = max(by, key=by.get)
+        page = self.open(390, '')
+        try:
+            text = page.inner_text('#answer')
+            self.assertIn(top if top != 'unknown' else 'no project', text)
+            for gone in ('#tools', '#models', '#days'):
+                self.assertEqual(page.locator(gone).count(), 0, gone + ' is still on the main page')
+            self.assertEqual(page.locator('#projects tbody tr').count(), len(by))
+        finally:
+            page.close()
 
     def test_tag_stays_inside_its_cell_on_a_phone(self):
         page = self.open(390)
@@ -162,7 +190,7 @@ class Dashboard(Served):
     def test_tab_focus_on_the_window_buttons_can_be_seen(self):
         for width in WIDTHS:
             with self.subTest(width=width):
-                page = self.open(width)
+                page = self.open(width, '')
                 try:
                     seen = []
                     for _ in range(12):
@@ -183,15 +211,14 @@ class Dashboard(Served):
 
 
 class Refit(Served):
-    # 270 days: a slot of 3.8 px at 1440 px keeps its 2 px gap (the 3 px rule from the review of finding E),
-    # and at 390 px a gap left over from the wide layout would draw bars 0 px wide.
+    # 270 days: one bar per day would be 3.8 px at 1440 px and 1.3 px at 390 px. A resize must regroup the bars.
     DAYS = 270
 
     def test_bars_refit_when_the_window_narrows(self):
         page = self.open(1440)
         try:
             self.all_time(page)
-            self.assertEqual(self.check_bars(page, 1440)['gap'], '2px', 'wide enough for gaps at 1440 px')
+            self.check_bars(page, 1440)
             page.set_viewport_size({'width': 390, 'height': 900})
             page.wait_for_function('document.getElementById("days").clientWidth <= 390')  # relaid out at phone width
             page.evaluate('() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')

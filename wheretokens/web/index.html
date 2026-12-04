@@ -11,15 +11,15 @@
 <main>
   <header class="top">
     <h1>Where did the tokens go</h1>
-    <nav><a href="./" aria-current="page">Dashboard</a><a href="methodology.html">How it is counted</a><a href="guide.html">Questions</a></nav>
+    <nav><a href="./" aria-current="page">Projects</a><a href="details.html">Details</a><a href="methodology.html">How it is counted</a><a href="guide.html">Questions</a></nav>
     <span class="private">Runs on this machine. Nothing is uploaded.</span>
   </header>
 
   <section id="view" hidden>
     <div class="head">
       <div>
+        <p class="answer" id="answer" aria-live="polite"></p>
         <p class="big"><span id="usd">$0</span><small>estimate at public list price, <span id="span">last 7 days</span>. Not what you paid.</small></p>
-        <p class="sub"><b id="tok">0</b> tokens logged · <b id="known">0%</b> of the estimate has a project</p>
       </div>
       <div class="controls">
         <div class="seg" role="group" aria-label="Window">
@@ -28,25 +28,13 @@
         <button class="act" id="rescan">Rescan</button>
       </div>
     </div>
+    <p class="note" id="note" hidden></p>
 
     <div class="slab" id="slab" aria-label="Estimate by project"></div>
-    <div class="slab-key"><span>Each block is one project, widest first</span><span>Hatched: unknown, no evidence of a project</span></div>
+    <p class="slab-key">Widest block first. Hatched: no evidence of a project, so it stays unknown.</p>
 
-    <h2>By project</h2>
-    <p>A cost gets a project only for a stated reason. Where there is none it stays unknown, and unknown is never hidden.</p>
     <div class="scroll"><table id="projects"><thead><tr><th>Project</th><th class="bar"></th><th class="n">Estimate</th><th class="n hide-s">Tokens</th><th class="n">Share</th></tr></thead><tbody></tbody></table></div>
-
-    <h2>By tool</h2>
-    <p>Each tool keeps its own definition of a token. Cursor has no list price here, so it adds tokens and no estimate.</p>
-    <div class="scroll"><table id="tools"><thead><tr><th>Tool</th><th class="n">Tokens</th><th class="n">Estimate</th><th class="n hide-s">No price</th><th class="n hide-s">Re-read share</th></tr></thead><tbody></tbody></table></div>
-
-    <h2>By day</h2>
-    <p>Estimate per local day, placed by each record's own timestamp.</p>
-    <div class="days" id="days"></div>
-    <div class="days-key"><span id="d0"></span><span id="d1"></span></div>
-
-    <h2>By model</h2>
-    <div class="scroll"><table id="models"><thead><tr><th>Model</th><th class="n">Tokens</th><th class="n">Estimate</th></tr></thead><tbody></tbody></table></div>
+    <p class="more"><a href="details.html">By tool, by day and by model</a></p>
   </section>
 
   <section id="empty" class="empty" hidden>
@@ -58,7 +46,7 @@
 
   <footer class="foot">
     <p id="meta">Reading your records…</p>
-    <p>Listens on 127.0.0.1 only. No network calls, no telemetry, no account. Your data stays in <code id="folder">your data folder</code>.</p>
+    <p class="local">Listens on 127.0.0.1 only. No network calls, no telemetry, no account. Your data stays in <code id="folder">your data folder</code>.</p>
   </footer>
 </main>
 <script src="app.js"></script>

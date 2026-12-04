@@ -9,6 +9,39 @@ from . import config, scan
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
 LOCAL_HOSTS = ('127.0.0.1', 'localhost')
 _lock = threading.Lock()
+_quick_lock = threading.Lock()
+
+
+QUICK_DAYS = 7  # the page opens on 7 days
+_quick = {'inv': None, 'thread': None, 'error': None}
+
+
+def _full_scan():
+    try:
+        with _lock:
+            if scan.load() is None:
+                scan.run()
+    except Exception as e:  # shown on the page; the 7-day view stays usable
+        _quick['error'] = '%s: %s' % (type(e).__name__, e)
+
+
+def first_view():
+    """No saved inventory yet: read only the last QUICK_DAYS days and answer now, marked partial, and read the
+    full history in the background. The partial result is never saved, so it cannot stand in for the full file.
+    The page asks again until the full inventory exists."""
+    with _quick_lock:
+        t = _quick['thread']
+        if t is None:
+            _quick['inv'] = None
+            t = _quick['thread'] = threading.Thread(target=_full_scan, daemon=True)
+            t.start()
+        if _quick['inv'] is None:
+            inv, _ = scan.run(QUICK_DAYS, write=False)
+            _quick['inv'] = dict(inv, partial=True)
+        inv = scan.load()
+        if inv is not None:
+            return inv
+        return dict(_quick['inv'], full_error=_quick['error']) if _quick['error'] else _quick['inv']
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -33,7 +66,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
 
     def end_headers(self):
-        self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'")
         self.send_header('Referrer-Policy', 'no-referrer')
         super().end_headers()
 
@@ -41,10 +74,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._local():
             return self._json(403, {'error': 'local requests only'})
         if self.path.split('?')[0] == '/api/inventory':
-            inv = scan.load()
-            if inv is None:
-                with _lock:
-                    inv, _ = scan.run()
+            inv = scan.load() or first_view()
             inv = dict(inv, data_folder=config.tilde(config.data_dir()))
             return self._json(200, inv)
         if self.path in ('/', ''):

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Details · Where did the tokens go</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Where did the tokens go</h1>
+    <nav><a href="./">Projects</a><a href="details.html" aria-current="page">Details</a><a href="methodology.html">How it is counted</a><a href="guide.html">Questions</a></nav>
+    <span class="private">Runs on this machine. Nothing is uploaded.</span>
+  </header>
+
+  <section id="view" hidden>
+    <div class="head">
+      <div>
+        <p class="big"><span id="usd">$0</span><small>estimate at public list price, <span id="span">last 7 days</span>. <b id="tok">0</b> tokens logged.</small></p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Window">
+          <button data-days="7" aria-pressed="true">7 days</button><button data-days="30" aria-pressed="false">30 days</button><button data-days="0" aria-pressed="false">All time</button>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="note" hidden></p>
+
+    <h2>By day</h2>
+    <p>Estimate per local day, placed by each record's own timestamp. <span id="unit"></span></p>
+    <div class="days" id="days"></div>
+    <div class="days-key"><span id="d0"></span><span id="d1"></span></div>
+
+    <h2>By tool</h2>
+    <p>Each tool keeps its own definition of a token. Cursor has no list price here, so it adds tokens and no estimate.</p>
+    <div class="scroll"><table id="tools"><thead><tr><th>Tool</th><th class="n">Tokens</th><th class="n">Estimate</th><th class="n hide-s">No price</th><th class="n hide-s">Re-read share</th></tr></thead><tbody></tbody></table></div>
+
+    <h2>By model</h2>
+    <div class="scroll"><table id="models"><thead><tr><th>Model</th><th class="n">Tokens</th><th class="n">Estimate</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="empty" class="empty" hidden>
+    <h2>No usage records found</h2>
+    <p id="looked"></p>
+  </section>
+
+  <footer class="foot">
+    <p id="meta">Reading your records…</p>
+    <p class="local">Listens on 127.0.0.1 only. No network calls, no telemetry, no account. Your data stays in <code id="folder">your data folder</code>.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

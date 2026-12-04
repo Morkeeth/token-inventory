@@ -27,7 +27,8 @@ def fold(rows):
     return [list(k) + [round(x, 6) if isinstance(x, float) else x for x in v] for k, v in sorted(cells.items())]
 
 
-def run(days=None):
+def run(days=None, write=True):
+    """write=False returns a partial inventory (a short window) without saving it, so it never stands in for the full file."""
     started = time.time()
     cfg = config.load()
     prices.apply_overrides(cfg)
@@ -55,7 +56,8 @@ def run(days=None):
         'cells': fold(c_rows + x_rows + u_rows),
     }
     path = os.path.join(data, INVENTORY)
-    config.private_write(path, out)
+    if write:
+        config.private_write(path, out)
     return out, path
 
 

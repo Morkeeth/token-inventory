@@ -60,6 +60,9 @@ def read(attributor, since=None, dirs=None):
     groups = {}
     paths = files(dirs)
     for path in paths:
+        # A file last written before the window holds no usage inside it, so a short window skips it unread.
+        if since and os.path.getmtime(path) < since.timestamp():
+            continue
         stats['files'] += 1
         model, cwd = '(unknown)', ''
         g = groups.setdefault(path, {})

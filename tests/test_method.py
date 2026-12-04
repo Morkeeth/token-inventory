@@ -216,7 +216,7 @@ class EndToEnd(Home):
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base = 'http://127.0.0.1:%d' % httpd.server_address[1]
         try:
-            for page in ('/', '/methodology.html', '/METHODOLOGY.md', '/guide.html', '/GUIDE.md', '/app.js', '/style.css', '/md.js'):
+            for page in ('/', '/details.html', '/methodology.html', '/METHODOLOGY.md', '/guide.html', '/GUIDE.md', '/app.js', '/style.css', '/md.js'):
                 with urllib.request.urlopen(base + page) as r:
                     self.assertEqual(r.status, 200, page)
             with urllib.request.urlopen(base + '/api/inventory') as r:
@@ -232,6 +232,43 @@ class EndToEnd(Home):
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_first_view_answers_from_seven_days_and_never_saves_the_partial(self):
+        from wheretokens import server
+        server._quick.update(inv=None, thread=None, error=None)
+        synth.month(self.home, days=60)
+        # Old files keep old mtimes, as on a real machine, so the short read can skip them unread.
+        for root, _, names in os.walk(self.home):
+            for n in names:
+                if n.endswith('.jsonl'):
+                    p = os.path.join(root, n)
+                    last = json.loads(open(p).read().splitlines()[-1]).get('timestamp')
+                    if last:
+                        t = datetime.fromisoformat(last.replace('Z', '+00:00')).timestamp()
+                        os.utime(p, (t, t))
+        self.assertIsNone(scan.load())
+        first = server.first_view()
+        F = {f: i for i, f in enumerate(first['fields'])}
+        server._quick['thread'].join(60)
+        full = scan.load()
+        self.assertIsNotNone(full, 'the full scan saved its inventory')
+        self.assertNotIn('partial', full)
+        self.assertIsNone(full['window_days'])
+        if first.get('partial'):  # the full scan can win the race on a fast machine; then the full file is served
+            self.assertEqual(first['window_days'], server.QUICK_DAYS)
+            # Ground truth from the full scan: every complete day inside the short window matches it exactly.
+            edge = (datetime.now().date() - timedelta(days=server.QUICK_DAYS - 1)).isoformat()
+            def days(inv, tool):
+                out = {}
+                for c in inv['cells']:
+                    if c[F['day']] >= edge and c[F['tool']] == tool:
+                        out[c[F['day']]] = out.get(c[F['day']], 0) + c[F['total']]
+                return out
+            for tool in ('Claude Code', 'Codex'):
+                self.assertEqual(days(first, tool), days(full, tool), tool)
+                self.assertTrue(days(full, tool), 'invented records exist in the window for ' + tool)
+            self.assertLess(min(c[F['day']] for c in full['cells']), edge, 'the full scan holds older days')
+        self.assertEqual(server.first_view()['scanned_at'], full['scanned_at'], 'once saved, the full file is served')
 
     def test_data_is_readable_by_this_account_only(self):
         _, path = scan.run()
